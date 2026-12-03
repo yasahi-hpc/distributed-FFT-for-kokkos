@@ -134,7 +134,7 @@ inline std::array<std::array<std::size_t, 3>, 2> case_topologies(
   return {in, out};
 }
 
-/// \brief Model of the all-to-alls of one transform: the size of the group
+/// \brief Model of the all-to-all of one transform: the size of the group
 /// of each one. The minimal schedule: a slab needs one transpose over all
 /// the processes, a pencil two (over py, then px processes), the same
 /// distribution in and out goes there and back. The plans' actual schedules
