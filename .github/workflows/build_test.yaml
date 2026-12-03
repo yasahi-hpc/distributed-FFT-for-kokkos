@@ -129,6 +129,9 @@ jobs:
               kokkos_fft: -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
               distributed_fft: -DENABLE_NVSHMEM=ON -DENABLE_TESTS=ON
             cmake_build_type: Release
+            # Two nvc++ compiles of the plan tests at once exceed the memory
+            # of the runner (the build is killed, exit code 137)
+            build_jobs: 1
           - name: nvhpc-nvshmem-device
             image: nvhpc
             compiler:
@@ -308,7 +311,7 @@ jobs:
       - name: Build
         run: |
           docker run -v ${{ github.workspace }}:/work ghcr.io/yasahi-hpc/distributed-fft/base_${{ matrix.backend.image }}:latest \
-            cmake --build build -j 2 -- VERBOSE=1
+            cmake --build build -j ${{ matrix.backend.build_jobs || 2 }} -- VERBOSE=1
 
       - name: Prepare artifacts
         # this is mandatory to preserve execution rights
