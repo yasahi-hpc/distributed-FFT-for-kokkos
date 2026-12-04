@@ -362,8 +362,18 @@ class FFTAxesProgress {
     std::vector<std::vector<iType>> all_axes;
     std::size_t prev_remaining = m_axes.size();
     for (const auto& state : path) {
-      all_axes.emplace_back(m_axes.begin() + state.m_remaining,
-                            m_axes.begin() + prev_remaining);
+      // remaining never increases along a path. The bounds are clamped and
+      // the axes copied one by one so that the range is visibly valid: GCC 13
+      // at -O3 reports a false -Wstringop-overread on the range constructor
+      // of std::vector here (one FFT axis).
+      const std::size_t last  = std::min(prev_remaining, m_axes.size());
+      const std::size_t first = std::min(state.m_remaining, last);
+      std::vector<iType> axes;
+      axes.reserve(last - first);
+      for (std::size_t i = first; i < last; ++i) {
+        axes.push_back(m_axes[i]);
+      }
+      all_axes.push_back(std::move(axes));
       prev_remaining = state.m_remaining;
     }
     return all_axes;
