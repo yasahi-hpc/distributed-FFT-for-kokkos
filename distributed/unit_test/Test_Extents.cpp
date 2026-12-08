@@ -138,45 +138,11 @@ void test_compute_inplace_allocation_size() {
             std::size_t(0));
 }
 
-/// \brief are_overlapping compares byte ranges, without accessing the data
-void test_are_overlapping() {
-  using execution_space = Kokkos::DefaultExecutionSpace;
-  using RealViewType    = Kokkos::View<double*, execution_space>;
-  using ComplexViewType =
-      Kokkos::View<Kokkos::complex<double>*, execution_space>;
-  using KokkosFFT::Distributed::Impl::are_overlapping;
-
-  RealViewType buffer("buffer", 16), other("other", 16);
-  double* ptr = buffer.data();
-
-  RealViewType a(ptr, 8);
-  RealViewType a_same(ptr, 4);          // same start, shorter
-  RealViewType b_partial(ptr + 4, 8);   // starts inside a
-  RealViewType c_adjacent(ptr + 8, 8);  // starts right after a
-  ComplexViewType a_complex(reinterpret_cast<Kokkos::complex<double>*>(ptr),
-                            4);  // a seen as complex
-  RealViewType empty(ptr, 0);
-
-  EXPECT_TRUE(are_overlapping(a, a));
-  EXPECT_TRUE(are_overlapping(a, a_same));
-  EXPECT_TRUE(are_overlapping(a, b_partial));
-  EXPECT_TRUE(are_overlapping(b_partial, a));
-  EXPECT_FALSE(are_overlapping(a, c_adjacent));
-  EXPECT_FALSE(are_overlapping(c_adjacent, a));
-  EXPECT_TRUE(are_overlapping(a, a_complex));
-  EXPECT_FALSE(are_overlapping(a_complex, c_adjacent));  // 64 bytes
-  EXPECT_FALSE(are_overlapping(a, empty));
-  EXPECT_FALSE(are_overlapping(empty, a));
-  EXPECT_FALSE(are_overlapping(buffer, other));
-}
-
 }  // namespace
 
 TEST(TestInplaceHelpers, compute_inplace_allocation_size) {
   test_compute_inplace_allocation_size();
 }
-
-TEST(TestInplaceHelpers, are_overlapping) { test_are_overlapping(); }
 
 TYPED_TEST_SUITE(TestExtents, test_types);
 

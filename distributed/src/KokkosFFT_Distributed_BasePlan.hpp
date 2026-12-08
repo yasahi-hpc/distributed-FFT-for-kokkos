@@ -85,7 +85,7 @@ class BasePlan {
                     KokkosFFT::Normalization norm)
       : m_in_extents(KokkosFFT::Impl::extract_extents(in)),
         m_out_extents(KokkosFFT::Impl::extract_extents(out)),
-        m_is_inplace(check_inplace(in, out)),
+        m_is_inplace(KokkosFFT::Impl::check_inplace(in, out)),
         m_norm(norm) {
     auto gin_extents  = compute_global_extents(in, in_topology, comm);
     auto gout_extents = compute_global_extents(out, out_topology, comm);
@@ -129,7 +129,7 @@ class BasePlan {
   auto get_fft_extents() const { return m_fft_extents; }
 
   void good(const InViewType& in, const OutViewType& out) const {
-    const bool is_inplace = check_inplace(in, out);
+    const bool is_inplace = KokkosFFT::Impl::check_inplace(in, out);
     KOKKOSFFT_THROW_IF(
         is_inplace != m_is_inplace,
         m_is_inplace ? "the plan is in-place: the input and output Views "

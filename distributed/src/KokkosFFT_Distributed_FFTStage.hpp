@@ -122,8 +122,8 @@ class FFTStage {
     const bool use_in_T      = transpose_in || m_stage_in;
 
     if (transpose_in) {
-      KokkosFFT::Impl::transpose(m_exec_space, in, in_T, m_map_forward_in,
-                                 true);
+      KokkosFFT::Impl::transpose<true>(m_exec_space, in, in_T,
+                                       m_map_forward_in);
     } else if (m_stage_in) {
       Kokkos::deep_copy(m_exec_space, in_T, in);
     }
@@ -131,8 +131,8 @@ class FFTStage {
                        transpose_out ? out_T : out,
                        KokkosFFT::Normalization::none);
     if (transpose_out) {
-      KokkosFFT::Impl::transpose(m_exec_space, out_T, out, m_map_forward_out,
-                                 true);
+      KokkosFFT::Impl::transpose<true>(m_exec_space, out_T, out,
+                                       m_map_forward_out);
     }
   }
 
@@ -148,14 +148,14 @@ class FFTStage {
     const bool use_in_T      = transpose_out || m_stage_in;
 
     if (transpose_in) {
-      KokkosFFT::Impl::transpose(m_exec_space, out, out_T, m_map_backward_in,
-                                 true);
+      KokkosFFT::Impl::transpose<true>(m_exec_space, out, out_T,
+                                       m_map_backward_in);
     }
     KokkosFFT::execute(m_backward_plan, transpose_in ? out_T : out,
                        use_in_T ? in_T : in, KokkosFFT::Normalization::none);
     if (transpose_out) {
-      KokkosFFT::Impl::transpose(m_exec_space, in_T, in, m_map_backward_out,
-                                 true);
+      KokkosFFT::Impl::transpose<true>(m_exec_space, in_T, in,
+                                       m_map_backward_out);
     } else if (m_stage_in) {
       Kokkos::deep_copy(m_exec_space, in, in_T);
     }

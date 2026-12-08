@@ -107,7 +107,7 @@ inline void exec_plan(
   }
 
   if (!is_rocfft_mpi_buffer_needed<InViewType, OutViewType>(in_map)) {
-    if (is_C2R || check_inplace(in, out)) {
+    if (is_C2R || KokkosFFT::Impl::check_inplace(in, out)) {
       // The plans are out-of-place: run from a copy of the input
       auto staging =
           scoped_plan.template staging_data<InRightViewType>(in_extents);
@@ -126,9 +126,9 @@ inline void exec_plan(
 
   // A deep_copy (with the layout change) when the map is the identity. In
   // place, the input is fully read here before the output is written.
-  KokkosFFT::Impl::transpose(exec_space, in, in_buffer, in_map, true);
+  KokkosFFT::Impl::transpose<true>(exec_space, in, in_buffer, in_map);
   execute(in_buffer.data(), out_buffer.data());
-  KokkosFFT::Impl::transpose(exec_space, out_buffer, out, out_map, true);
+  KokkosFFT::Impl::transpose<true>(exec_space, out_buffer, out, out_map);
 }
 
 }  // namespace Impl

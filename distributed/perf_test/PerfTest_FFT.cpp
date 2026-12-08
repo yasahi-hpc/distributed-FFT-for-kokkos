@@ -23,7 +23,8 @@ using execution_space = Kokkos::DefaultExecutionSpace;
 
 /// \brief Free memory of the device of this rank, in bytes; 0 if unknown
 inline std::size_t free_device_memory() {
-  std::size_t free = 0, total = 0;
+  std::size_t free                   = 0;
+  [[maybe_unused]] std::size_t total = 0;
 #if defined(KOKKOS_ENABLE_CUDA)
   if (cudaMemGetInfo(&free, &total) != cudaSuccess) free = 0;
 #elif defined(KOKKOS_ENABLE_HIP)

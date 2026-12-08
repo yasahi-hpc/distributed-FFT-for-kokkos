@@ -3,7 +3,6 @@
 
 #include <Kokkos_Core.hpp>
 #include <KokkosFFT.hpp>
-#include "KokkosFFT_Distributed_ScaledCopy.hpp"
 
 namespace KokkosFFT {
 namespace Distributed {
@@ -57,16 +56,21 @@ inline void exec_plan(
   auto out_buffer =
       scoped_plan.template buffer_data<OutRightViewType>(out_extents);
 
-  KokkosFFT::Impl::transpose(exec_space, in, in_buffer, in_map, true);
+  KokkosFFT::Impl::transpose<true>(exec_space, in, in_buffer, in_map);
   {
-    auto* idata    = reinterpret_cast<typename KokkosFFT::Impl::fft_data_type<
+    auto* idata = reinterpret_cast<typename KokkosFFT::Impl::fft_data_type<
         ExecutionSpace, in_value_type>::type*>(in_buffer.data());
-    auto* odata    = reinterpret_cast<typename KokkosFFT::Impl::fft_data_type<
+    auto* odata = reinterpret_cast<typename KokkosFFT::Impl::fft_data_type<
         ExecutionSpace, out_value_type>::type*>(out_buffer.data());
-    auto const dir = KokkosFFT::Impl::direction_type<ExecutionSpace>(direction);
-    KokkosFFT::Impl::exec_plan(scoped_plan.plan(direction), idata, odata, dir);
+    KokkosFFT::Impl::exec_plan(scoped_plan.plan(direction), idata, odata,
+                               direction);
   }
-  transpose_and_scale(exec_space, out_buffer, out, out_map, coef);
+  if (coef == ScaleType(1)) {
+    KokkosFFT::Impl::transpose<true>(exec_space, out_buffer, out, out_map);
+  } else {
+    KokkosFFT::Impl::transpose<true, true>(exec_space, out_buffer, out, out_map,
+                                           coef);
+  }
 }
 
 }  // namespace Impl
