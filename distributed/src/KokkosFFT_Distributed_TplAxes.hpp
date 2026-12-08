@@ -95,17 +95,6 @@ auto reversed_topology(const Topology<std::size_t, N, LayoutType>& topology) {
       reversed);
 }
 
-/// \brief The extents of the reversed View
-/// \tparam N Rank of the View
-/// \param[in] extents The extents of the View
-template <std::size_t N>
-std::array<std::size_t, N> reversed_extents(
-    const std::array<std::size_t, N>& extents) {
-  std::array<std::size_t, N> reversed = extents;
-  std::reverse(reversed.begin(), reversed.end());
-  return reversed;
-}
-
 /// \brief Whether a vendor plan on LayoutLeft Views runs on the reversed
 /// LayoutRight Views (no copy): when the axes need no transpose there. A
 /// LayoutRight View never does.

@@ -279,7 +279,7 @@ void fused_put_all2all(const ExecutionSpace& exec_space, const InViewType& in,
   KOKKOSFFT_THROW_IF(peers.m_buffer != recv.data(),
                      "fused_put_all2all: the peer table must be the one of "
                      "the receive buffer");
-  KOKKOSFFT_THROW_IF(are_overlapping(in, recv),
+  KOKKOSFFT_THROW_IF(KokkosFFT::Impl::are_overlapping(in, recv),
                      "fused_put_all2all: the input must not overlap the "
                      "receive buffer");
   const std::size_t nbytes =
@@ -344,7 +344,7 @@ template <typename InViewType, typename ViewType>
 bool uses_fused_pack(const ScopedNVSHMEMComm& comm, const InViewType& in,
                      const ViewType& recv, NVSHMEMPeerTable& peers) {
   if (comm.mode() != SHMEMCommMode::device || !comm.fused_pack() ||
-      are_overlapping(in, recv)) {
+      KokkosFFT::Impl::are_overlapping(in, recv)) {
     return false;
   }
   peers = comm.peer_table(recv.data());

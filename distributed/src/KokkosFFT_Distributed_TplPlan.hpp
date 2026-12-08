@@ -210,7 +210,7 @@ class TplPlan : public BasePlan<ExecutionSpace, InViewType, OutViewType, DIM,
     return ReversedViewType(
         view.data(),
         KokkosFFT::Impl::create_layout<Kokkos::LayoutRight>(
-            reversed_extents(KokkosFFT::Impl::extract_extents(view))));
+            KokkosFFT::Impl::reversed(KokkosFFT::Impl::extract_extents(view))));
   }
 
   /// \brief Make the vendor plan for in and out (the Views, or their reversed

@@ -122,7 +122,7 @@ class BlockExecutor {
         // View directly. See build_schedule.
         m_schedule(build_schedule(block_infos,
                                   KokkosFFT::Impl::is_real_v<in_value_type> &&
-                                      check_inplace(in, out))),
+                                      KokkosFFT::Impl::check_inplace(in, out))),
         m_has_transpose(std::any_of(m_schedule.begin(), m_schedule.end(),
                                     [](const auto& step) {
                                       return step.m_type ==

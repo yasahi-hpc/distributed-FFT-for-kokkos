@@ -53,7 +53,7 @@ static void benchmark_transpose(benchmark::State& state) {
   for (auto _ : state) {
     Kokkos::Timer timer;
 
-    KokkosFFT::Impl::transpose(exec, src, dst, map, true);
+    KokkosFFT::Impl::transpose<true>(exec, src, dst, map);
     exec.fence();
     report_results(state, src, dst, timer.seconds());
   }

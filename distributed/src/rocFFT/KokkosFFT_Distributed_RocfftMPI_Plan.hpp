@@ -210,7 +210,7 @@ void create_plan(
         is_rocfft_mpi_buffer_needed<InViewType, OutViewType>(map);
     const bool is_strided = is_buffer_needed &&
                             is_rocfft_strided_bricks_enabled() &&
-                            !check_inplace(in, out) &&
+                            !KokkosFFT::Impl::check_inplace(in, out) &&
                             in.span_is_contiguous() && out.span_is_contiguous();
 
     auto in_strides  = is_strided
@@ -243,7 +243,7 @@ void create_plan(
       in_buffer_size  = in_bytes;
       out_buffer_size = out_bytes;
     } else if (KokkosFFT::Impl::is_real_v<in_value_type> ||
-               check_inplace(in, out)) {
+               KokkosFFT::Impl::check_inplace(in, out)) {
       in_buffer_size = std::max(in_bytes, out_bytes);
     }
     plan = std::make_unique<PlanType>(

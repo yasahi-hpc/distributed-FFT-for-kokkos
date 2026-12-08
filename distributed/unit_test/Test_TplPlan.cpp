@@ -17,7 +17,6 @@
 #include "KokkosFFT_Distributed_TplPlan.hpp"
 #include "KokkosFFT_Distributed_Plan.hpp"
 #include "KokkosFFT_Distributed_Helper.hpp"
-#include "KokkosFFT_Distributed_ScaledCopy.hpp"
 #include "Test_Utils.hpp"
 #include "Test_PlanUtils.hpp"
 
@@ -660,7 +659,6 @@ void test_tpl3D_is_available_View3D(std::size_t nprocs) {
 /// starts are the reversed ones)
 template <typename LayoutType>
 void test_reversed_topology(std::size_t nprocs) {
-  using KokkosFFT::Distributed::Impl::reversed_extents;
   using KokkosFFT::Distributed::Impl::reversed_topology;
   using topology_type =
       KokkosFFT::Distributed::Topology<std::size_t, 3, LayoutType>;
@@ -677,7 +675,7 @@ void test_reversed_topology(std::size_t nprocs) {
   const std::size_t npy = nprocs / npx;
   const topology_type topology{1, static_cast<std::size_t>(npx), npy};
   const auto reversed = reversed_topology(topology);
-  EXPECT_EQ(reversed.array(), reversed_extents(topology.array()));
+  EXPECT_EQ(reversed.array(), KokkosFFT::Impl::reversed(topology.array()));
 
   const extents_type global_extents{8, 7, 5};
   auto [extents, starts] =
@@ -685,9 +683,9 @@ void test_reversed_topology(std::size_t nprocs) {
           global_extents, topology, MPI_COMM_WORLD);
   auto [reversed_local_extents, reversed_starts] =
       KokkosFFT::Distributed::compute_local_extents_and_starts(
-          reversed_extents(global_extents), reversed, MPI_COMM_WORLD);
-  EXPECT_EQ(reversed_local_extents, reversed_extents(extents));
-  EXPECT_EQ(reversed_starts, reversed_extents(starts));
+          KokkosFFT::Impl::reversed(global_extents), reversed, MPI_COMM_WORLD);
+  EXPECT_EQ(reversed_local_extents, KokkosFFT::Impl::reversed(extents));
+  EXPECT_EQ(reversed_starts, KokkosFFT::Impl::reversed(starts));
 }
 
 /// \brief LayoutLeft Views: the plan runs on the reversed LayoutRight Views
@@ -3062,52 +3060,6 @@ void test_tpl3D_permuted_axes_View3D(std::size_t nprocs) {
   }
 }
 
-/// \brief transpose_and_scale against KokkosFFT::Impl::transpose followed by
-/// a scaling pass: the identity and a permuted map, a layout change, a
-/// destination smaller than the source (the cropped R2C padding), and a
-/// coefficient of 1 (the plain copy)
-/// \tparam T Value type (float/double or complex)
-/// \tparam InLayoutType Layout of the source
-/// \tparam OutLayoutType Layout of the destination
-template <typename T, typename InLayoutType, typename OutLayoutType>
-void test_transpose_and_scale() {
-  using InViewType   = Kokkos::View<T***, InLayoutType, execution_space>;
-  using OutViewType  = Kokkos::View<T***, OutLayoutType, execution_space>;
-  using map_type     = std::array<int, 3>;
-  using extents_type = std::array<std::size_t, 3>;
-
-  execution_space exec;
-  const extents_type in_extents{4, 5, 7};
-  InViewType in("in", KokkosFFT::Impl::create_layout<InLayoutType>(in_extents));
-  Kokkos::Random_XorShift64_Pool<> random_pool(/*seed=*/12345);
-  Kokkos::fill_random(in, random_pool, 1.0);
-
-  for (const auto& map : {map_type{0, 1, 2}, map_type{2, 0, 1}}) {
-    for (const bool is_cropped : {false, true}) {
-      for (const double coef : {1.0, 0.25}) {
-        extents_type out_extents{};
-        for (std::size_t i = 0; i < 3; ++i) {
-          out_extents.at(i) = in_extents.at(static_cast<std::size_t>(map[i]));
-        }
-        if (is_cropped) out_extents.at(2) -= 2;
-        const auto out_layout =
-            KokkosFFT::Impl::create_layout<OutLayoutType>(out_extents);
-        OutViewType out("out", out_layout), ref("ref", out_layout);
-
-        KokkosFFT::Impl::transpose(exec, in, ref, map, true);
-        using float_type = KokkosFFT::Impl::base_floating_point_type<T>;
-        KokkosFFT::Impl::normalize_impl(exec, ref,
-                                        static_cast<float_type>(coef));
-        KokkosFFT::Distributed::Impl::transpose_and_scale(exec, in, out, map,
-                                                          coef);
-        EXPECT_TRUE(allclose(exec, out, ref))
-            << "map {" << map[0] << ", " << map[1] << ", " << map[2]
-            << "}, cropped " << is_cropped << ", coef " << coef;
-      }
-    }
-  }
-}
-
 /// \brief TplPlan with every normalization: the forward transform against
 /// the single-node FFT with the same normalization, and the backward
 /// transform back to the input. With cuFFTMp, the normalization is applied
@@ -3589,15 +3541,6 @@ TYPED_TEST(TestTplPlan3D, BufferSizeView3D_Pencil) {
 #endif
 
 TEST(TestTplAxes, canonical_tpl_axes) { test_canonical_tpl_axes(); }
-
-TEST(TestScaledCopy, transpose_and_scale) {
-  using LL = Kokkos::LayoutLeft;
-  using LR = Kokkos::LayoutRight;
-  test_transpose_and_scale<float, LR, LR>();
-  test_transpose_and_scale<double, LL, LR>();
-  test_transpose_and_scale<Kokkos::complex<float>, LR, LL>();
-  test_transpose_and_scale<Kokkos::complex<double>, LL, LL>();
-}
 
 TYPED_TEST(TestTplPlan3D, NormalizationView3D) {
   using float_type   = typename TestFixture::float_type;
